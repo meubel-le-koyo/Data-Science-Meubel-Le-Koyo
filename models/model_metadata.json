@@ -1,0 +1,237 @@
+{
+  "model_version": "mlk-pred-v1.0",
+  "dataset_rows": 300,
+  "train_rows": 240,
+  "test_rows": 60,
+  "split_strategy": "Stratified 80/20 berdasarkan kategori_produk (random_state=42)",
+  "data_source_note": "Dilatih pada dataset sintetis Meubel Le' Koyo (300 transaksi). Hasil prediksi berfungsi sebagai estimasi awal (MVP) dan perlu retraining berkala setelah data transaksi riil terkumpul dari aplikasi web.",
+  "ai_dataset_audit": {
+    "faq_rows": 20,
+    "faq_nulls": 0,
+    "intent_rows": 160,
+    "intent_duplicates_removed": 0,
+    "intent_train_rows": 128,
+    "intent_test_rows": 32,
+    "intent_train_test_overlap": 0,
+    "intent_train_distribution": {
+      "out_of_scope": 32,
+      "custom_order": 32,
+      "sistem_tabung": 32,
+      "tanya_produk": 32
+    },
+    "intent_test_distribution": {
+      "tanya_produk": 8,
+      "sistem_tabung": 8,
+      "out_of_scope": 8,
+      "custom_order": 8
+    }
+  },
+  "features": [
+    "kategori_produk",
+    "jenis_pesanan",
+    "bahan_kayu",
+    "sistem_konstruksi",
+    "penempatan_ruangan",
+    "lokasi_pengiriman",
+    "jumlah_unit",
+    "dim_max_cm",
+    "dim_min_cm",
+    "dim_area_m2",
+    "is_multi_item_dim",
+    "is_sultan_or_utuh",
+    "is_ukir_or_premium"
+  ],
+  "valid_categories": {
+    "kategori_produk": [
+      "Bangunan Kayu",
+      "Custom / Nempa",
+      "Kamar Set",
+      "Kursi Tamu",
+      "Kursi Teras",
+      "Lemari Hias & Bufet",
+      "Lemari Pakaian",
+      "Meja Kerja & Kantor",
+      "Meja Makan"
+    ],
+    "jenis_pesanan": [
+      "Custom (Nempa)",
+      "Standar (Stok Toko)"
+    ],
+    "bahan_kayu": [
+      "Kayu Jati Jepara",
+      "Kayu Mahoni Jepara"
+    ],
+    "sistem_konstruksi": [
+      "Knock-Down (Bongkar Pasang Baut Penuh)",
+      "Paten (Lem & Baut)"
+    ],
+    "penempatan_ruangan": [
+      "Lantai 1",
+      "Lantai 2 (Rumah Bertingkat)",
+      "Ruangan Akses Pintu Sempit"
+    ],
+    "lokasi_pengiriman": [
+      "Kota Jambi",
+      "Luar Kota Jambi"
+    ]
+  },
+  "price_estimator": {
+    "target": "harga_satuan",
+    "best_model": "Gradient Boosting",
+    "best_metrics": {
+      "feature_set": "Engineered (+Dimensi & Spec)",
+      "model": "Gradient Boosting",
+      "cv_r2_mean": 0.9494,
+      "cv_r2_std": 0.0386,
+      "test_mae": 767417.31,
+      "test_rmse": 1225885.9,
+      "test_mape_pct": 9.64,
+      "test_r2": 0.988,
+      "interval_half_width_p80": 1062024.72
+    },
+    "comparison": [
+      {
+        "feature_set": "Baseline (Raw)",
+        "model": "Ridge Regression",
+        "cv_r2_mean": 0.3252,
+        "cv_r2_std": 0.1574,
+        "test_mae": 3895479.6,
+        "test_rmse": 9240247.33,
+        "test_mape_pct": 50.31,
+        "test_r2": 0.3173
+      },
+      {
+        "feature_set": "Baseline (Raw)",
+        "model": "Random Forest",
+        "cv_r2_mean": 0.266,
+        "cv_r2_std": 0.23,
+        "test_mae": 3635776.56,
+        "test_rmse": 8616896.74,
+        "test_mape_pct": 44.99,
+        "test_r2": 0.4063
+      },
+      {
+        "feature_set": "Baseline (Raw)",
+        "model": "Gradient Boosting",
+        "cv_r2_mean": -0.4646,
+        "cv_r2_std": 1.6745,
+        "test_mae": 3159089.13,
+        "test_rmse": 8043094.38,
+        "test_mape_pct": 34.59,
+        "test_r2": 0.4827
+      },
+      {
+        "feature_set": "Engineered (+Dimensi & Spec)",
+        "model": "Ridge Regression",
+        "cv_r2_mean": 0.289,
+        "cv_r2_std": 0.5784,
+        "test_mae": 2177745.57,
+        "test_rmse": 5014332.55,
+        "test_mape_pct": 28.03,
+        "test_r2": 0.7989
+      },
+      {
+        "feature_set": "Engineered (+Dimensi & Spec)",
+        "model": "Random Forest",
+        "cv_r2_mean": 0.8066,
+        "cv_r2_std": 0.1383,
+        "test_mae": 1052227.01,
+        "test_rmse": 2033849.32,
+        "test_mape_pct": 10.25,
+        "test_r2": 0.9669
+      },
+      {
+        "feature_set": "Engineered (+Dimensi & Spec)",
+        "model": "Gradient Boosting",
+        "cv_r2_mean": 0.9494,
+        "cv_r2_std": 0.0386,
+        "test_mae": 767417.31,
+        "test_rmse": 1225885.9,
+        "test_mape_pct": 9.64,
+        "test_r2": 0.988
+      }
+    ]
+  },
+  "lead_time_estimator": {
+    "target": "lama_produksi_hari",
+    "best_model": "Gradient Boosting",
+    "best_metrics": {
+      "feature_set": "Engineered (+Dimensi & Spec)",
+      "model": "Gradient Boosting",
+      "cv_r2_mean": 0.9495,
+      "cv_r2_std": 0.0177,
+      "test_mae": 1.67,
+      "test_rmse": 2.66,
+      "test_mape_pct": 21.84,
+      "test_r2": 0.9644,
+      "interval_half_width_p80": 1.85
+    },
+    "comparison": [
+      {
+        "feature_set": "Baseline (Raw)",
+        "model": "Ridge Regression",
+        "cv_r2_mean": 0.931,
+        "cv_r2_std": 0.0228,
+        "test_mae": 2.11,
+        "test_rmse": 3.5,
+        "test_mape_pct": 25.35,
+        "test_r2": 0.9384
+      },
+      {
+        "feature_set": "Baseline (Raw)",
+        "model": "Random Forest",
+        "cv_r2_mean": 0.9334,
+        "cv_r2_std": 0.0184,
+        "test_mae": 2.13,
+        "test_rmse": 3.66,
+        "test_mape_pct": 24.37,
+        "test_r2": 0.9323
+      },
+      {
+        "feature_set": "Baseline (Raw)",
+        "model": "Gradient Boosting",
+        "cv_r2_mean": 0.9343,
+        "cv_r2_std": 0.0154,
+        "test_mae": 2.1,
+        "test_rmse": 3.84,
+        "test_mape_pct": 23.77,
+        "test_r2": 0.9256
+      },
+      {
+        "feature_set": "Engineered (+Dimensi & Spec)",
+        "model": "Ridge Regression",
+        "cv_r2_mean": 0.9251,
+        "cv_r2_std": 0.0328,
+        "test_mae": 1.97,
+        "test_rmse": 3.25,
+        "test_mape_pct": 24.32,
+        "test_r2": 0.9466
+      },
+      {
+        "feature_set": "Engineered (+Dimensi & Spec)",
+        "model": "Random Forest",
+        "cv_r2_mean": 0.9479,
+        "cv_r2_std": 0.0198,
+        "test_mae": 1.77,
+        "test_rmse": 2.93,
+        "test_mape_pct": 22.97,
+        "test_r2": 0.9568
+      },
+      {
+        "feature_set": "Engineered (+Dimensi & Spec)",
+        "model": "Gradient Boosting",
+        "cv_r2_mean": 0.9495,
+        "cv_r2_std": 0.0177,
+        "test_mae": 1.67,
+        "test_rmse": 2.66,
+        "test_mape_pct": 21.84,
+        "test_r2": 0.9644
+      }
+    ]
+  },
+  "limitations": [
+    "Dataset terdiri dari 300 transaksi sintetis; pesanan Custom / Nempa dengan tingkat ukiran khusus tetap memerlukan konfirmasi harga akhir dari pemilik usaha.",
+    "Fluktuasi harga bahan baku kayu jati Jepara menuntut retraining berkala setiap 3-6 bulan saat data transaksi riil terkumpul.",
+    "Estimasi lama produksi belum memasukkan beban antrean bengkel real-time (misal lonjakan permintaan musiman menjelang hari raya)."
+  ]
+}
