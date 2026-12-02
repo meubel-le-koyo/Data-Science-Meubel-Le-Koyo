@@ -3,6 +3,7 @@
 
 Berkas ini merupakan satu bundel repositori penyerahan (*submission*) resmi spesialisasi **Data Science** untuk program **Asah 2026 / Dicoding Capstone** pada mitra UMKM **Meubel Le' Koyo** (Kota Jambi).
 
+> **Catatan Dataset:** Dataset transaksi dan pendukung (`dataset_transaksi_meubel_le_koyo.csv`, `dataset_faq_rag.csv`, dan `dataset_intent_classification.csv`) merupakan **data sintetis (simulasi)** yang dibuat khusus untuk keperluan studi kasus, analisis, dan pengujian sistem pada Capstone Project Meuble Le'Koyo — bukan data transaksi riil perusahaan.
 ---
 
 ## 📌 1. Pemetaan Pemenuhan Checklist Wajib (Main Quest) & Side Quest
