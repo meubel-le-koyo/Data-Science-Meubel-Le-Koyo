@@ -1,69 +1,138 @@
-"""REST API FastAPI untuk serving model prediksi Meubel Le' Koyo (Tim A26-CS019).
+"""REST API FastAPI ringan untuk serving model prediksi Meubel Le' Koyo (Tim A26-CS019).
 
-Endpoint utama:
-- GET  /health             : Cek status layanan dan kesiapan model
-- GET  /api/v1/model-info  : Daftar kategori valid, metrik evaluasi, dan keterbatasan model
-- POST /api/v1/predict     : Prediksi estimasi harga satuan, total, lama produksi, & rekomendasi
-- GET  /docs               : Dokumentasi interaktif Swagger UI bawaan FastAPI
+Kompatibel dengan Vercel Serverless Python (tanpa dependensi pandas/numpy/scikit-learn)
+maupun eksekusi lokal via Uvicorn.
 """
 from __future__ import annotations
 
 import json
-import sys
-from contextlib import asynccontextmanager
+import re
 from pathlib import Path
 from typing import Any
 
-import joblib
-import numpy as np
-import pandas as pd
 from fastapi import FastAPI, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel, Field
 
-ROOT_DIR = Path(__file__).resolve().parent.parent
-if str(ROOT_DIR) not in sys.path:
-    sys.path.insert(0, str(ROOT_DIR))
+BASE_DIR = Path(__file__).resolve().parent
+EXPORTED_MODEL_PATH = BASE_DIR / "exported_models.json"
 
-from models.feature_engineering import (
-    ALL_MODEL_FEATURES,
-    classify_customer_tier,
-    engineer_features,
-    recommend_construction,
+_BUNDLE: dict[str, Any] | None = None
+
+_SULTAN_PATTERN = re.compile(
+    r"sultan|utuh|solid wood|gazebo|joglo|gebyok|kamar set", re.IGNORECASE
+)
+_UKIR_PATTERN = re.compile(
+    r"ukir|4 pintu|6 kursi|8 kursi|3211|sultan|gazebo|gebyok|kamar set|premium",
+    re.IGNORECASE,
 )
 
-MODELS_DIR = ROOT_DIR / "models"
-PRICE_MODEL_PATH = MODELS_DIR / "price_estimator_pipeline.joblib"
-LEAD_MODEL_PATH = MODELS_DIR / "lead_time_pipeline.joblib"
-METADATA_PATH = MODELS_DIR / "model_metadata.json"
 
-MODEL_STORE: dict[str, Any] = {
-    "price_pipe": None,
-    "lead_pipe": None,
-    "metadata": None,
-}
+def get_bundle() -> dict[str, Any]:
+    global _BUNDLE
+    if _BUNDLE is None:
+        if not EXPORTED_MODEL_PATH.exists():
+            raise FileNotFoundError(
+                "File 'api/exported_models.json' tidak ditemukan. "
+                "Jalankan 'python models/export_for_vercel.py' terlebih dahulu."
+            )
+        with open(EXPORTED_MODEL_PATH, "r", encoding="utf-8") as f:
+            _BUNDLE = json.load(f)
+    return _BUNDLE
 
 
-def load_artifacts() -> None:
-    """Muat artefak model .joblib dan metadata evaluasi ke memori saat server dimulai."""
-    missing = [p.name for p in [PRICE_MODEL_PATH, LEAD_MODEL_PATH, METADATA_PATH] if not p.exists()]
-    if missing:
-        raise FileNotFoundError(
-            f"Artefak model tidak ditemukan di folder models/: {', '.join(missing)}. "
-            "Jalankan 'python models/train_models.py' terlebih dahulu."
+def parse_dimension_text(dim_text: str) -> tuple[float, float, float, int]:
+    s = str(dim_text or "")
+    nums = [float(x) for x in re.findall(r"\d+(?:\.\d+)?", s)]
+    cm_vals = [n for n in nums if n >= 20] or nums
+
+    max_dim = max(cm_vals) if cm_vals else 120.0
+    min_dim = min(cm_vals) if cm_vals else 60.0
+
+    sorted_cm = sorted(cm_vals, reverse=True)
+    if len(sorted_cm) >= 2:
+        area_m2 = (sorted_cm[0] * sorted_cm[1]) / 10000.0
+    else:
+        area_m2 = (sorted_cm[0] / 100.0) ** 2 if sorted_cm else 1.0
+
+    lower_s = s.lower()
+    is_multi = int(
+        "+" in lower_s
+        or any(tok in lower_s for tok in ["kursi", "set", "pintu", "formasi", "lemari", "tolet"])
+    )
+    return float(max_dim), float(min_dim), float(round(area_m2, 4)), is_multi
+
+
+def build_feature_row(payload_dict: dict[str, Any]) -> dict[str, Any]:
+    dim_text = str(payload_dict.get("dimensi") or "160 x 60 x 80 cm")
+    nama_text = str(payload_dict.get("nama_produk") or "")
+    combined = f"{nama_text} {dim_text}"
+
+    max_dim, min_dim, area_m2, is_multi = parse_dimension_text(dim_text)
+
+    row = dict(payload_dict)
+    row["dim_max_cm"] = max_dim
+    row["dim_min_cm"] = min_dim
+    row["dim_area_m2"] = area_m2
+    row["is_multi_item_dim"] = is_multi
+    row["is_sultan_or_utuh"] = int(bool(_SULTAN_PATTERN.search(combined)))
+    row["is_ukir_or_premium"] = int(bool(_UKIR_PATTERN.search(combined)))
+    row["jumlah_unit"] = int(payload_dict.get("jumlah_unit", 1))
+    return row
+
+
+def predict_exported(spec: dict[str, Any], row: dict[str, Any]) -> float:
+    vec: list[float] = []
+    for col, cats in zip(spec["cat_cols"], spec["cat_categories"]):
+        val = str(row.get(col, ""))
+        for c in cats:
+            vec.append(1.0 if val == c else 0.0)
+    for col, mean, scale in zip(spec["num_cols"], spec["num_mean"], spec["num_scale"]):
+        v = float(row.get(col, 0.0))
+        vec.append((v - mean) / scale if scale != 0 else 0.0)
+
+    pred = float(spec["init_pred"])
+    lr = float(spec["learning_rate"])
+    for tree in spec["trees"]:
+        node = 0
+        f = tree["f"]
+        th = tree["t"]
+        left = tree["l"]
+        right = tree["r"]
+        val = tree["v"]
+        while left[node] != -1:
+            node = left[node] if vec[f[node]] <= th[node] else right[node]
+        pred += lr * val[node]
+    return pred
+
+
+def classify_customer_tier(total_transaksi: float) -> str:
+    if total_transaksi < 4_000_000:
+        return "Tier 1: Ekonomis / Satuan (< Rp 4 Jt)"
+    if total_transaksi <= 12_000_000:
+        return "Tier 2: Menengah / Set Ruangan (Rp 4 Jt - 12 Jt)"
+    return "Tier 3: Sultan / Custom Premium (> Rp 12 Jt)"
+
+
+def recommend_construction(
+    lokasi_pengiriman: str, penempatan_ruangan: str, dim_max_cm: float
+) -> str:
+    needs_kd = (
+        "luar" in str(lokasi_pengiriman).lower()
+        or "sempit" in str(penempatan_ruangan).lower()
+        or "lantai 2" in str(penempatan_ruangan).lower()
+        or dim_max_cm >= 200
+    )
+    if needs_kd:
+        return (
+            "Disarankan konstruksi Knock-Down (bongkar pasang baut penuh) agar efisien "
+            "dimuat ekspedisi dan aman melewati akses pintu atau tangga."
         )
-
-    MODEL_STORE["price_pipe"] = joblib.load(PRICE_MODEL_PATH)
-    MODEL_STORE["lead_pipe"] = joblib.load(LEAD_MODEL_PATH)
-    with open(METADATA_PATH, "r", encoding="utf-8") as f:
-        MODEL_STORE["metadata"] = json.load(f)
+    return "Konstruksi Paten (lem & baut) sudah memadai untuk pengiriman dan penempatan lokasi ini."
 
 
-@asynccontextmanager
-async def lifespan(app: FastAPI):
-    load_artifacts()
-    yield
-    MODEL_STORE.clear()
+def _round_rupiah(value: float, step: int = 50_000) -> int:
+    return int(round(value / step) * step)
 
 
 app = FastAPI(
@@ -73,10 +142,8 @@ app = FastAPI(
         "dan lama produksi (lead time) yang terintegrasi dengan backend Express Meubel Le' Koyo."
     ),
     version="1.0.0",
-    lifespan=lifespan,
 )
 
-# Mengizinkan permintaan dari backend Express / frontend lokal maupun produksi
 app.add_middleware(
     CORSMiddleware,
     allow_origins=["*"],
@@ -87,51 +154,15 @@ app.add_middleware(
 
 
 class PredictionRequest(BaseModel):
-    kategori_produk: str = Field(
-        ...,
-        min_length=2,
-        description="Kategori produk furnitur (lihat GET /api/v1/model-info untuk daftar nilai valid).",
-    )
-    nama_produk: str = Field(
-        default="",
-        description="Nama atau deskripsi singkat produk (opsional, membantu deteksi item premium/ukir).",
-    )
-    jenis_pesanan: str = Field(
-        default="Standar (Stok Toko)",
-        min_length=2,
-        description="Jenis pesanan: 'Standar (Stok Toko)' atau 'Custom (Nempa)'.",
-    )
-    bahan_kayu: str = Field(
-        default="Kayu Jati Jepara",
-        min_length=2,
-        description="Jenis kayu: 'Kayu Jati Jepara' atau 'Kayu Mahoni Jepara'.",
-    )
-    dimensi: str = Field(
-        default="160 x 60 x 80 cm",
-        min_length=2,
-        description="Ukuran fisik produk dalam cm, misal '240 x 180 cm + Meja Tamu'.",
-    )
-    sistem_konstruksi: str = Field(
-        default="Paten (Lem & Baut)",
-        min_length=2,
-        description="'Paten (Lem & Baut)' atau 'Knock-Down (Bongkar Pasang Baut Penuh)'.",
-    )
-    penempatan_ruangan: str = Field(
-        default="Lantai 1",
-        min_length=2,
-        description="'Lantai 1', 'Lantai 2 (Rumah Bertingkat)', atau 'Ruangan Akses Pintu Sempit'.",
-    )
-    lokasi_pengiriman: str = Field(
-        default="Kota Jambi",
-        min_length=2,
-        description="'Kota Jambi' atau 'Luar Kota Jambi'.",
-    )
-    jumlah_unit: int = Field(
-        default=1,
-        ge=1,
-        le=50,
-        description="Jumlah unit atau set yang dipesan (1 - 50).",
-    )
+    kategori_produk: str = Field(..., min_length=2)
+    nama_produk: str = Field(default="")
+    jenis_pesanan: str = Field(default="Standar (Stok Toko)", min_length=2)
+    bahan_kayu: str = Field(default="Kayu Jati Jepara", min_length=2)
+    dimensi: str = Field(default="160 x 60 x 80 cm", min_length=2)
+    sistem_konstruksi: str = Field(default="Paten (Lem & Baut)", min_length=2)
+    penempatan_ruangan: str = Field(default="Lantai 1", min_length=2)
+    lokasi_pengiriman: str = Field(default="Kota Jambi", min_length=2)
+    jumlah_unit: int = Field(default=1, ge=1, le=50)
 
     model_config = {
         "json_schema_extra": {
@@ -150,10 +181,6 @@ class PredictionRequest(BaseModel):
     }
 
 
-def _round_rupiah(value: float, step: int = 50_000) -> int:
-    return int(round(value / step) * step)
-
-
 @app.get("/", tags=["System"])
 def root() -> dict[str, str]:
     return {
@@ -166,10 +193,10 @@ def root() -> dict[str, str]:
 
 @app.get("/health", tags=["System"])
 def health_check() -> dict[str, Any]:
-    ready = MODEL_STORE.get("price_pipe") is not None and MODEL_STORE.get("lead_pipe") is not None
-    if not ready:
-        raise HTTPException(status_code=503, detail="Model prediksi belum termuat di server.")
-    meta = MODEL_STORE["metadata"]
+    try:
+        meta = get_bundle()["metadata"]
+    except Exception as exc:
+        raise HTTPException(status_code=503, detail=str(exc)) from exc
     return {
         "status": "ok",
         "model_ready": True,
@@ -181,9 +208,10 @@ def health_check() -> dict[str, Any]:
 
 @app.get("/api/v1/model-info", tags=["Metadata"])
 def get_model_info() -> dict[str, Any]:
-    meta = MODEL_STORE.get("metadata")
-    if meta is None:
-        raise HTTPException(status_code=503, detail="Metadata model belum tersedia.")
+    try:
+        meta = get_bundle()["metadata"]
+    except Exception as exc:
+        raise HTTPException(status_code=503, detail=str(exc)) from exc
     return {
         "model_version": meta["model_version"],
         "dataset_rows": meta["dataset_rows"],
@@ -204,18 +232,16 @@ def get_model_info() -> dict[str, Any]:
 
 @app.post("/api/v1/predict", tags=["Prediction"])
 def predict_order(payload: PredictionRequest) -> dict[str, Any]:
-    price_pipe = MODEL_STORE.get("price_pipe")
-    lead_pipe = MODEL_STORE.get("lead_pipe")
-    meta = MODEL_STORE.get("metadata")
+    try:
+        bundle = get_bundle()
+    except Exception as exc:
+        raise HTTPException(status_code=503, detail=str(exc)) from exc
 
-    if price_pipe is None or lead_pipe is None or meta is None:
-        raise HTTPException(status_code=503, detail="Layanan model sedang tidak siap.")
-
-    # Catat peringatan jika ada nilai kategori di luar data latih (tetap diproses aman)
-    warnings: list[str] = []
-    valid_cats: dict[str, list[str]] = meta.get("valid_categories", {})
+    meta = bundle["metadata"]
     payload_dict = payload.model_dump()
-    for col, allowed in valid_cats.items():
+
+    warnings: list[str] = []
+    for col, allowed in meta.get("valid_categories", {}).items():
         val = payload_dict.get(col)
         if val not in allowed:
             warnings.append(
@@ -224,11 +250,9 @@ def predict_order(payload: PredictionRequest) -> dict[str, Any]:
             )
 
     try:
-        df_raw = pd.DataFrame([payload_dict])
-        df_fe = engineer_features(df_raw)
-        X_infer = df_fe[ALL_MODEL_FEATURES]
+        row = build_feature_row(payload_dict)
 
-        raw_unit_price = float(np.clip(price_pipe.predict(X_infer)[0], 500_000, None))
+        raw_unit_price = max(500_000.0, predict_exported(bundle["price_model"], row))
         est_unit_price = max(500_000, _round_rupiah(raw_unit_price, step=50_000))
         est_total_price = int(est_unit_price * payload.jumlah_unit)
 
@@ -239,7 +263,7 @@ def predict_order(payload: PredictionRequest) -> dict[str, Any]:
         min_total_price = max(500_000 * payload.jumlah_unit, est_total_price - total_margin)
         max_total_price = est_total_price + total_margin
 
-        raw_lead_days = float(np.clip(lead_pipe.predict(X_infer)[0], 1.0, None))
+        raw_lead_days = max(1.0, predict_exported(bundle["lead_time_model"], row))
         est_lead_days = max(1, int(round(raw_lead_days)))
         p80_days = float(
             meta["lead_time_estimator"]["best_metrics"].get("interval_half_width_p80", 2.0)
@@ -248,17 +272,15 @@ def predict_order(payload: PredictionRequest) -> dict[str, Any]:
         min_lead_days = max(1, est_lead_days - days_margin)
         max_lead_days = est_lead_days + days_margin
 
-        dim_max_cm = float(df_fe["dim_max_cm"].iloc[0])
         tier = classify_customer_tier(est_total_price)
         construction_advice = recommend_construction(
             payload.lokasi_pengiriman,
             payload.penempatan_ruangan,
-            dim_max_cm,
+            float(row["dim_max_cm"]),
         )
     except Exception as exc:
         raise HTTPException(
-            status_code=500,
-            detail=f"Gagal memproses prediksi pada server model: {exc}",
+            status_code=500, detail=f"Gagal memproses prediksi pada server model: {exc}"
         ) from exc
 
     return {
