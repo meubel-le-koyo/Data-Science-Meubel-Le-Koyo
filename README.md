@@ -2,7 +2,7 @@
 
 Repositori pengerjaan tim **Data Science (Tim A26-CS019)** pada program **Asah 2026 / Dicoding Capstone** untuk pengembangan solusi analitik bisnis, pengolahan data, dan penyediaan dataset pendukung bagi mitra UMKM **Meubel Le' Koyo** (Kota Jambi).
 
-> **Catatan Dataset:** Dataset transaksi dan pendukung (`dataset_transaksi_meubel_le_koyo.csv`, `dataset_faq_rag.csv`, dan `dataset_intent_classification.csv`) merupakan **data sintetis (simulasi)** yang dimodelkan untuk keperluan studi kasus, analisis, dan pengujian sistem pada Capstone Project Meubel Le' Koyo — bukan data transaksi riil perusahaan.
+> **Catatan Dataset:** Dataset transaksi dan pendukung (`dataset_transaksi_meubel_le_koyo.csv`, `dataset_faq_rag.csv`, dan `dataset_intent_classification.csv`) merupakan **data sintetis (simulasi)** yang dimodelkan untuk keperluan studi kasus, analisis, dan pengujian sistem pada Capstone Project Meubel Le' Koyo — bukan data transaksi riil perusahaan. Rincian sumber, metode pembuatan, definisi kolom, dan keterbatasannya tersedia pada [Kamus Data (`data/DATA_DICTIONARY.md`)](data/DATA_DICTIONARY.md).
 
 ---
 
@@ -10,16 +10,17 @@ Repositori pengerjaan tim **Data Science (Tim A26-CS019)** pada program **Asah 2
 
 Seluruh kriteria pada dokumen `[Asah 2026] Checklist Tech Stack.xlsx` dikelola secara terstruktur pada berkas-berkas di dalam repositori ini:
 
-| Kode Kriteria | Butir Checklist Wajib (Main Quest) | Lokasi Berkas & Bukti Pengerjaan |
+| Kode Kriteria | Butir Checklist | Lokasi Berkas & Bukti Pengerjaan |
 | :--- | :--- | :--- |
 | **MQ-DS-1** | Mengidentifikasi & menganalisis masalah UMKM serta menjelaskan peran data dalam solusi | • `docs/[Asah 2026] Project Brief - A26-CS019.docx` (Bab 1, 2, 5)<br>• `notebook.ipynb` (Bab 1: Business Understanding)<br>• `README.md` (Deskripsi & Pertanyaan Bisnis) |
 | **MQ-DS-2** | Merumuskan pertanyaan bisnis SMART (Specific, Measurable, Actionable, Relevant, Time-bound) | • `notebook.ipynb` (Sel Markdown Bab 1.2)<br>• 3 Pertanyaan: Kategori Kontributor Omzet, Adopsi Sistem Tabung, & Preferensi Pembeli Luar Daerah |
 | **MQ-DS-3** | Melakukan seluruh tahapan pengolahan data (*Data Wrangling*: Gathering, Assessing, Cleaning) | • `notebook.ipynb` (Sel 5–18): Menangani 10 kategori anomali (duplikasi 18 baris, missing values, string currency, outlier, durasi negatif, relasi matematika total transaksi)<br>• `data/RINCIAN_ANOMALI_DATASET.md` |
 | **MQ-DS-4** | Mengolah dan menganalisis data untuk menjawab pertanyaan bisnis disertai proses & visualisasi | • `notebook.ipynb` (Sel 19–30): EDA univariat & bivariat, visualisasi bar horizontal omzet, donut chart proporsi tabung vs tunai, grouped bar AOV luar vs dalam kota |
 | **MQ-DS-5** | Menyajikan temuan dan rekomendasi bisnis yang mudah dipahami dan relevan | • `notebook.ipynb` (Sel 31–33: Kesimpulan & Rekomendasi Aksi)<br>• `docs/[Asah 2026] Project Brief - A26-CS019.docx` (Bab 5.1 & 5.2) |
-| **MQ-DS-6** | Menyediakan data/hasil analisis untuk anggota tim lain (Full-Stack & Gen-AI) dengan penjelasan | • `data/main_data.csv`: Data transaksi bersih (300 baris) untuk dasbor dan katalog<br>• `data/dataset_intent_classification.csv`: Dataset latih klasifikasi intent untuk tim Gen-AI<br>• `data/dataset_faq_rag.csv`: Pasangan Q&A untuk sistem RAG Gen-AI<br>• `README.md` (Bab 5: Panduan Penggunaan Data untuk Tim Lain)<br>• `data/RINCIAN_ANOMALI_DATASET.md`: Log anomali & alur pembersihan |
+| **MQ-DS-6** | Menyediakan data/hasil analisis untuk anggota tim lain (Full-Stack & Gen-AI) dengan penjelasan | • `data/main_data.csv`: Data transaksi bersih (300 baris) untuk dasbor dan katalog<br>• `data/dataset_intent_classification.csv`: Dataset latih klasifikasi intent untuk tim Gen-AI<br>• `data/dataset_faq_rag.csv`: Pasangan Q&A untuk sistem RAG Gen-AI<br>• [data/DATA_DICTIONARY.md](data/DATA_DICTIONARY.md): Kamus data lengkap seluruh dataset<br>• `README.md` (Bab 5: Panduan Penggunaan Data untuk Tim Lain) |
 | **MQ-DS-7** | Memeriksa ketepatan data (*Data Reconciliation*) sebelum digunakan dalam solusi akhir | • Seluruh metrik agregasi terbukti 100% identik di Notebook, Project Brief, dan Dashboard Streamlit: **300 transaksi**, **308 unit**, **Total Omzet Rp 2.460.600.000** |
-| **Side Quest** | Dasbor interaktif visualisasi bisnis berbasis Streamlit | • `dashboard/dashboard.py` (Multi-filter tanggal, wilayah, metode bayar, kategori; kartu KPI; unggah pembaruan data CSV/XLSX; ekspor CSV)<br>• `.streamlit/config.toml`: Konfigurasi tema kayu jati<br>• `url.txt`: Tautan deployment live Streamlit |
+| **Side Quest 1** | Dasbor interaktif visualisasi bisnis berbasis Streamlit | • `dashboard/dashboard.py` (Multi-filter tanggal, wilayah, metode bayar, kategori; kartu KPI; unggah pembaruan data CSV/XLSX; ekspor CSV)<br>• `.streamlit/config.toml`: Konfigurasi tema kayu jati<br>• `url.txt`: Tautan deployment live Streamlit |
+| **Side Quest 2** | Penyediaan data terstruktur & terdokumentasi untuk Model AI | • `data/dataset_faq_rag.csv` (20 pasangan Q&A RAG)<br>• `data/dataset_intent_classification.csv` (160 sampel, 4 kelas seimbang, 0 duplikasi, split train/test bebas leakage)<br>• [data/DATA_DICTIONARY.md](data/DATA_DICTIONARY.md) (Kamus data, label sintetis, & keterbatasan) |
 
 ---
 
@@ -33,12 +34,13 @@ Data-Science-Meubel-Le-Koyo/
 │   ├── dashboard.py                           # Aplikasi Streamlit Business Analytics Dashboard
 │   └── main_data.csv                          # Data transaksi bersih siap konsumsi dasbor
 ├── data/
+│   ├── DATA_DICTIONARY.md                     # Kamus data lengkap, sumber sintetis, & keterbatasan
+│   ├── RINCIAN_ANOMALI_DATASET.md             # Log 10 anomali pembukuan & alur cleaning
+│   ├── dataset_faq_rag.csv                    # Dataset basis pengetahuan RAG untuk tim Gen-AI
+│   ├── dataset_intent_classification.csv      # Dataset klasifikasi intent untuk tim Gen-AI
 │   ├── dataset_transaksi_meubel_le_koyo.csv   # Data mentah awal (318 baris dengan anomali)
 │   ├── dataset_transaksi_meubel_le_koyo.xlsx  # Versi spreadsheet data mentah
-│   ├── main_data.csv                          # Data bersih (300 transaksi tervalidasi)
-│   ├── dataset_intent_classification.csv      # Dataset klasifikasi intent untuk tim Gen-AI
-│   ├── dataset_faq_rag.csv                    # Dataset basis pengetahuan RAG untuk tim Gen-AI
-│   └── RINCIAN_ANOMALI_DATASET.md             # Log 10 anomali pembukuan & alur cleaning
+│   └── main_data.csv                          # Data bersih (300 transaksi tervalidasi)
 ├── docs/
 │   ├── [Asah 2026] Project Brief - A26-CS019.docx  # Dokumen Project Brief tim A26-CS019
 │   └── [Asah 2026] Checklist Tech Stack.xlsx       # Checklist progres tech stack Capstone
@@ -92,7 +94,7 @@ Data-Science-Meubel-Le-Koyo/
 
 ## 5. Panduan Penggunaan Data & Hasil Analisis untuk Tim Lain
 
-Seluruh dataset disediakan dalam format **CSV (UTF-8, pemisah koma)** agar dapat langsung dikonsumsi tanpa praproses ulang yang rumit.
+Seluruh dataset disediakan dalam format **CSV (UTF-8, pemisah koma)** agar dapat langsung dikonsumsi tanpa praproses ulang yang rumit. Definisi lengkap setiap kolom, rentang nilai, dan keterbatasan data dapat dibaca pada [Kamus Data (`data/DATA_DICTIONARY.md`)](data/DATA_DICTIONARY.md).
 
 ### A. Untuk Tim Gen AI (Chatbot RAG & Klasifikasi Intent)
 1. **Basis Pengetahuan RAG (`data/dataset_faq_rag.csv` — 20 baris)**
@@ -113,7 +115,11 @@ Seluruh dataset disediakan dalam format **CSV (UTF-8, pemisah koma)** agar dapat
 
 ### B. Untuk Tim Full-Stack (Web Katalog & Panel Admin)
 1. **Integrasi Dashboard Analitik (Streamlit)**
-   - Pasang tautan `[https://meuble-lekoyo-analytics.streamlit.app/?embed=true](https://meuble-lekoyo-analytics.streamlit.app/?embed=true)` pada elemen `<iframe>` di halaman analitik panel admin React, disertai tombol tautan langsung ke `[https://meuble-lekoyo-analytics.streamlit.app](https://meuble-lekoyo-analytics.streamlit.app)` untuk dibuka di tab baru.
+   - Pasang URL embed berikut pada elemen `<iframe>` di halaman analitik panel admin React:
+     ```text
+     [https://meuble-lekoyo-analytics.streamlit.app/?embed=true](https://meuble-lekoyo-analytics.streamlit.app/?embed=true)
+     ```
+   - Sertakan tombol tautan langsung menuju [Dashboard Streamlit Meubel Le' Koyo](https://meuble-lekoyo-analytics.streamlit.app) untuk dibuka di tab baru.
 2. **Standar Data Transaksi & Ekspor Admin (`data/main_data.csv` — 300 baris)**
    - Jika panel admin mengekspor data transaksi dari database Neon agar bisa diunggah ke fitur **Perbarui Dataset** di Dashboard Streamlit, sertakan minimal 12 kolom wajib berikut: `id_transaksi`, `tanggal` (`YYYY-MM-DD`), `kategori_produk`, `nama_produk`, `bahan_kayu`, `sistem_konstruksi`, `jumlah_unit`, `harga_satuan`, `total_transaksi`, `metode_pembayaran`, `lokasi_pengiriman`, dan `kanal_penjualan`.
 3. **Acuan Logika Bisnis & KPI dari Hasil Analisis**

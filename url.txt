@@ -1,1 +1,1 @@
-https://meubel-lekoyo-analytics.streamlit.app/
+https://meuble-lekoyo-analytics.streamlit.app/
