@@ -1,5 +1,7 @@
-﻿# Jangan upload folder dokumentasi internal
+# Jangan upload folder dokumentasi internal & arsip repomix repo lain
 docs/
+data repo lain/
+repomix-*.xml
 
 # Python & Virtual Environment
 venv/

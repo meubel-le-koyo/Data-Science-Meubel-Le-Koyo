@@ -135,6 +135,46 @@ def _round_rupiah(value: float, step: int = 50_000) -> int:
     return int(round(value / step) * step)
 
 
+def normalize_payload_aliases(payload_dict: dict[str, Any]) -> dict[str, Any]:
+    """Normalisasi variasi penulisan umum dari Full-Stack ke nilai kanonikal data latih."""
+    norm = dict(payload_dict)
+    norm["kategori_produk"] = str(norm.get("kategori_produk", "")).strip()
+
+    jp = str(norm.get("jenis_pesanan", "")).strip().lower()
+    if any(k in jp for k in ("custom", "nempa")):
+        norm["jenis_pesanan"] = "Custom (Nempa)"
+    elif any(k in jp for k in ("standar", "stok", "ready")):
+        norm["jenis_pesanan"] = "Standar (Stok Toko)"
+
+    bk = str(norm.get("bahan_kayu", "")).strip().lower()
+    if "mahoni" in bk:
+        norm["bahan_kayu"] = "Kayu Mahoni Jepara"
+    elif "jati" in bk:
+        norm["bahan_kayu"] = "Kayu Jati Jepara"
+
+    sk = str(norm.get("sistem_konstruksi", "")).strip().lower()
+    if any(k in sk for k in ("knock", "bongkar", "baut penuh")):
+        norm["sistem_konstruksi"] = "Knock-Down (Bongkar Pasang Baut Penuh)"
+    elif any(k in sk for k in ("paten", "lem")):
+        norm["sistem_konstruksi"] = "Paten (Lem & Baut)"
+
+    pr = str(norm.get("penempatan_ruangan", "")).strip().lower()
+    if any(k in pr for k in ("lantai 2", "tingkat", "lantai atas")):
+        norm["penempatan_ruangan"] = "Lantai 2 (Rumah Bertingkat)"
+    elif "sempit" in pr:
+        norm["penempatan_ruangan"] = "Ruangan Akses Pintu Sempit"
+    elif any(k in pr for k in ("lantai 1", "lantai bawah")):
+        norm["penempatan_ruangan"] = "Lantai 1"
+
+    lp = str(norm.get("lokasi_pengiriman", "")).strip().lower()
+    if "luar" in lp:
+        norm["lokasi_pengiriman"] = "Luar Kota Jambi"
+    elif "jambi" in lp or "dalam kota" in lp:
+        norm["lokasi_pengiriman"] = "Kota Jambi"
+
+    return norm
+
+
 app = FastAPI(
     title="Meubel Le' Koyo Prediction API",
     description=(
@@ -238,10 +278,27 @@ def predict_order(payload: PredictionRequest) -> dict[str, Any]:
         raise HTTPException(status_code=503, detail=str(exc)) from exc
 
     meta = bundle["metadata"]
-    payload_dict = payload.model_dump()
+    payload_dict = normalize_payload_aliases(payload.model_dump())
+
+    allowed_categories = meta.get("valid_categories", {}).get("kategori_produk", [])
+    if allowed_categories and payload_dict["kategori_produk"] not in allowed_categories:
+        raise HTTPException(
+            status_code=422,
+            detail={
+                "error": "kategori_out_of_distribution",
+                "message": (
+                    f"Kategori '{payload_dict['kategori_produk']}' belum tercakup dalam data latih model. "
+                    "Untuk produk katalog baru (seperti Cermin, Mimbar, Podium, atau Meja Rias), "
+                    "gunakan harga acuan katalog tetap atau konfirmasi langsung ke WhatsApp Pak Nanang."
+                ),
+                "valid_kategori_produk": allowed_categories,
+            },
+        )
 
     warnings: list[str] = []
     for col, allowed in meta.get("valid_categories", {}).items():
+        if col == "kategori_produk":
+            continue
         val = payload_dict.get(col)
         if val not in allowed:
             warnings.append(
@@ -274,8 +331,8 @@ def predict_order(payload: PredictionRequest) -> dict[str, Any]:
 
         tier = classify_customer_tier(est_total_price)
         construction_advice = recommend_construction(
-            payload.lokasi_pengiriman,
-            payload.penempatan_ruangan,
+            payload_dict["lokasi_pengiriman"],
+            payload_dict["penempatan_ruangan"],
             float(row["dim_max_cm"]),
         )
     except Exception as exc:
@@ -287,12 +344,12 @@ def predict_order(payload: PredictionRequest) -> dict[str, Any]:
         "status": "success",
         "model_version": meta["model_version"],
         "input_summary": {
-            "kategori_produk": payload.kategori_produk,
-            "jenis_pesanan": payload.jenis_pesanan,
-            "bahan_kayu": payload.bahan_kayu,
-            "dimensi": payload.dimensi,
-            "jumlah_unit": payload.jumlah_unit,
-            "lokasi_pengiriman": payload.lokasi_pengiriman,
+            "kategori_produk": payload_dict["kategori_produk"],
+            "jenis_pesanan": payload_dict["jenis_pesanan"],
+            "bahan_kayu": payload_dict["bahan_kayu"],
+            "dimensi": payload_dict["dimensi"],
+            "jumlah_unit": payload_dict["jumlah_unit"],
+            "lokasi_pengiriman": payload_dict["lokasi_pengiriman"],
         },
         "prediction": {
             "estimasi_harga_satuan_idr": est_unit_price,

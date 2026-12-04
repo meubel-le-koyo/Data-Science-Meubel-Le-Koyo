@@ -22,7 +22,7 @@ Seluruh kriteria pada dokumen `docs/[Asah 2026] Checklist Tech Stack.xlsx` dikel
 | **MQ-DS-4** | Mengolah dan menganalisis data untuk menjawab pertanyaan bisnis disertai proses & visualisasi | - `notebook.ipynb` (EDA univariat & bivariat, grafik kontribusi omzet, proporsi Sistem Tabung vs Tunai, serta perbandingan AOV luar vs dalam kota) |
 | **MQ-DS-5** | Menyajikan temuan dan rekomendasi bisnis yang mudah dipahami dan relevan | - `notebook.ipynb` (Kesimpulan & Rekomendasi Aksi)<br>- `docs/[Asah 2026] Project Brief - A26-CS019.docx` (Bab 5.1 & 5.2) |
 | **MQ-DS-6** | Menyediakan data/hasil analisis untuk anggota tim lain (Full-Stack & Gen AI) dengan penjelasan | - `data/main_data.csv` (300 baris transaksi bersih)<br>- `data/dataset_faq_rag.csv` & `data/intent_train.csv` / `data/intent_test.csv`<br>- [data/DATA_DICTIONARY.md](data/DATA_DICTIONARY.md)<br>- `README.md` (Bab 6: Panduan Integrasi Lintas Tim) |
-| **MQ-DS-7** | Memeriksa ketepatan data (*Data Reconciliation*) sebelum digunakan dalam solusi akhir | - Seluruh metrik agregasi 100% identik di Notebook, Project Brief, dan Dashboard Streamlit: **300 transaksi**, **308 unit**, **Total Omzet Rp 2.460.600.000** |
+| **MQ-DS-7** | Memeriksa ketepatan data (*Data Reconciliation*) sebelum digunakan dalam solusi akhir | - Seluruh metrik agregasi 100% identik di Notebook, Project Brief, dan Dashboard Streamlit: **300 transaksi**, **308 unit**, **Total Omzet Rp 2.493.800.000** |
 | **Side Quest 1** | Dasbor interaktif visualisasi bisnis berbasis Streamlit | - `dashboard/dashboard.py` (Multi-filter tanggal, wilayah, metode bayar, kategori; kartu KPI; unggah pembaruan data CSV/XLSX; ekspor CSV)<br>- `.streamlit/config.toml` & `url.txt` |
 | **Side Quest 2** | Penyediaan data terstruktur & terdokumentasi untuk Model AI | - `data/dataset_faq_rag.csv` (20 pasangan Q&A RAG)<br>- `data/intent_train.csv` (128 baris) & `data/intent_test.csv` (32 baris) hasil *stratified split* 80/20 dengan 0 duplikasi & 0 *overlap*<br>- [data/DATA_DICTIONARY.md](data/DATA_DICTIONARY.md) & audit di `notebook.ipynb` |
 | **Side Quest 3** | Pemodelan prediksi & penyajian REST API untuk integrasi aplikasi | - `models/feature_engineering.py`, `models/train_models.py`, & `models/export_for_vercel.py`<br>- Artefak `models/*.joblib`, `models/model_metadata.json`, & `api/exported_models.json`<br>- REST API FastAPI di `api/main.py` (deployed di Vercel) |
@@ -78,7 +78,7 @@ Data-Science-Meubel-Le-Koyo/
 
 1. **Pertanyaan 1 (Kategori & Produk Kontributor Omzet):**
    *Kategori produk mebel apa saja yang menyumbangkan nilai omzet terbesar dan produk individual apa yang paling diminati selama periode transaksi Mei 2025 hingga Oktober 2026?*
-   - **Hasil:** Kategori **Custom / Nempa** memimpin dengan Rp 610.600.000 (24,8%), diikuti Kursi Tamu (18,4%) dan Lemari Pakaian (15,8%).
+   - **Hasil:** Kategori **Custom / Nempa** memimpin dengan Rp 631.000.000 (25,3%), diikuti Kursi Tamu (18,6%) dan Lemari Pakaian (15,6%).
 
 2. **Pertanyaan 2 (Adopsi Pembayaran Tunai vs Sistem Tabung):**
    *Berapa proporsi transaksi yang menggunakan skema cicilan tanpa bunga 'Sistem Tabung' dibandingkan Tunai/Transfer, dan bagaimana rekomendasi kuota amannya?*
@@ -102,7 +102,8 @@ Dua model regresi dibangun untuk mendukung kalkulator estimasi pesanan sebelum t
 - Seluruh transformasi (`OneHotEncoder` dan `StandardScaler`) dibungkus di dalam `sklearn.pipeline.Pipeline` + `ColumnTransformer` agar bebas *data leakage*.
 - Fitur tambahan (`dim_max_cm`, `dim_min_cm`, `dim_area_m2`, `is_multi_item_dim`, `is_sultan_or_utuh`, `is_ukir_or_premium`) diekstrak secara deterministik dari teks `dimensi` dan `nama_produk`.
 - Pengujian dilakukan pada tiga algoritma (**Ridge Regression**, **Random Forest**, dan **Gradient Boosting**) dengan perbandingan **Baseline (Raw)** vs **Engineered (+Dimensi & Spec)**.
-- **Model Terpilih:** **Gradient Boosting** dengan fitur *Engineered* pada kedua target (penurunan MAE harga sekitar 75% dari baseline Rp 3,16 juta / R2 0,48 menjadi sekitar Rp 766 ribu / R2 0,988; estimasi lama produksi mencapai MAE sekitar 1,67 hari / R2 0,964). Rincian metrik lengkap per algoritma tersedia di `models/model_metadata.json` dan `notebook.ipynb`.
+- **Model Terpilih:** **Gradient Boosting** dengan fitur *Engineered* pada kedua target (penurunan MAE harga sekitar 76% dari baseline Rp 3,28 juta / R2 0,46 menjadi sekitar Rp 743 ribu / R2 0,989; estimasi lama produksi mencapai MAE sekitar 1,74 hari / R2 0,961). Rincian metrik lengkap per algoritma tersedia di `models/model_metadata.json` dan `notebook.ipynb`.
+- **Guardrail Out-of-Distribution:** Endpoint `POST /api/v1/predict` menolak kategori di luar 9 `kategori_produk` data latih dengan **HTTP 422** agar item katalog baru (misal *Cermin*, *Mimbar*, *Podium*) tidak diberi angka tebakan regresi yang bias.
 - **Optimasi Deployment Serverless:** Struktur pohon keputusan dari `.joblib` diekspor melalui `models/export_for_vercel.py` menjadi `api/exported_models.json` (~150 KB) dengan verifikasi selisih prediksi < 0,0001 terhadap `scikit-learn`, sehingga FastAPI berjalan murni dengan Python standar di Vercel.
 
 ### Keterbatasan Model
@@ -198,5 +199,5 @@ Seluruh dataset disediakan dalam format **CSV (UTF-8, pemisah koma)**. Definisi 
 Untuk memastikan kepatuhan kriteria **MQ-DS-7**, berikut hasil pengecekan integritas data:
 - **Total Baris Data Bersih:** 300 transaksi
 - **Total Kuantitas Terjual:** 308 unit
-- **Total Akumulasi Omzet:** **Rp 2.460.600.000**
+- **Total Akumulasi Omzet:** **Rp 2.493.800.000**
 - Seluruh angka pada dokumen `Project Brief (Bab 5)`, sel agregasi `notebook.ipynb`, dan kartu KPI pada `dashboard.py` memiliki nilai yang **100% konsisten tanpa selisih**.

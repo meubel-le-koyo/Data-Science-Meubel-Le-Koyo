@@ -29,7 +29,7 @@ Dokumen ini merupakan referensi resmi struktur dataset, definisi kolom, tipe dat
 
 ## 3. Kamus Data Transaksi Bersih (`data/main_data.csv`)
 
-Hasil *data wrangling* dari dataset mentah dengan total **300 transaksi**, **308 unit**, dan akumulasi omzet **Rp 2.460.600.000**. Seluruh 20 kolom bebas *missing values* dan telah lolos validasi relasional (`total_transaksi == jumlah_unit * harga_satuan`).
+Hasil *data wrangling* dari dataset mentah dengan total **300 transaksi**, **308 unit**, dan akumulasi omzet **Rp 2.493.800.000**. Seluruh 20 kolom bebas *missing values* dan telah lolos validasi relasional (`total_transaksi == jumlah_unit * harga_satuan`) serta pembersihan 5 baris anomali silang.
 
 > **Catatan untuk Dashboard Streamlit:** Fitur unggah pembaruan data (`Perbarui Dataset`) mewajibkan minimal **12 kolom inti** berikut: `id_transaksi`, `tanggal`, `kategori_produk`, `nama_produk`, `bahan_kayu`, `sistem_konstruksi`, `jumlah_unit`, `harga_satuan`, `total_transaksi`, `metode_pembayaran`, `lokasi_pengiriman`, dan `kanal_penjualan`.
 
@@ -46,10 +46,10 @@ Hasil *data wrangling* dari dataset mentah dengan total **300 transaksi**, **308
 | `penempatan_ruangan` | `string` (kategorikal) | 3 | Kondisi lokasi pemasangan di rumah pelanggan. | `Lantai 1`, `Lantai 2 (Rumah Bertingkat)`, `Ruangan Akses Pintu Sempit` |
 | `jumlah_unit` | `integer` | 2 | Kuantitas unit atau set dalam satu pesanan. | `1` s.d. `2` (total 308 unit) |
 | `harga_satuan` | `integer` (IDR) | 111 | Harga jual per unit produk dalam Rupiah. | Min `1.300.000`, Median `5.900.000`, Maks `81.000.000` |
-| `total_transaksi` | `integer` (IDR) | 111 | Total nilai belanja (`jumlah_unit * harga_satuan`). | Min `1.300.000`, Median `5.900.000`, Maks `81.000.000` |
+| `total_transaksi` | `integer` (IDR) | 112 | Total nilai belanja (`jumlah_unit * harga_satuan`). | Min `1.300.000`, Median `5.900.000`, Maks `81.000.000` |
 | `metode_pembayaran` | `string` (kategorikal) | 2 | Skema pembayaran yang dipilih pelanggan. | `Tunai / Transfer Bank` (72,0%), `Sistem Tabung` (28,0%) |
 | `status_pesanan` | `string` (kategorikal) | 3 | Status akhir atau progres pemenuhan transaksi. | `Selesai (Lunas)`, `Proses Tabungan (Produksi Dimulai)`, `Barang Dialihkan (Pembeli Tunai Datang)` |
-| `lama_produksi_hari` | `integer` | 40 | Durasi pengerjaan/finishing hingga siap kirim (hari). | Min `2`, Median `5`, Rata-rata `10,55`, Maks `59` |
+| `lama_produksi_hari` | `integer` | 39 | Durasi pengerjaan/finishing hingga siap kirim (hari). | Min `2`, Median `5`, Rata-rata `10,51`, Maks `59` |
 | `lokasi_pengiriman` | `string` (kategorikal) | 2 | Zona pengiriman utama (dalam vs luar kota). | `Kota Jambi` (80,3%), `Luar Kota Jambi` (19,7%) |
 | `detail_wilayah` | `string` | 19 | Rincian kecamatan atau kabupaten tujuan pengiriman. | `Kecamatan Jelutung, Kota Jambi`, `Kabupaten Batanghari (Muara Bulian)`, `Wilayah Belum Teridentifikasi` |
 | `kanal_penjualan` | `string` (kategorikal) | 3 | Saluran komunikasi tempat pesanan masuk. | `WhatsApp Toko`, `Toko Offline`, `Rekomendasi / Mulut ke Mulut` |
